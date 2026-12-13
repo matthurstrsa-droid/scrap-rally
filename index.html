@@ -61,7 +61,9 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 .rg-card{max-width:360px;display:flex;flex-direction:column;gap:14px;align-items:center}
 .rg-icon{font-size:64px;line-height:1;color:var(--hazard)}
 .rg-card h2{margin:0}.rg-card p{margin:0;color:var(--muted)}
-.brake{width:64px;height:64px;border-radius:14px}
+/* BRAKE sits on top of the right-hand cluster so the right thumb brakes while the left thumb steers the wheel */
+.ctl-r .brake{grid-column:1/-1;width:auto;height:54px;border-radius:14px;border-color:var(--bad)}
+.ctl-r .brake .lbl{color:var(--bad);font-size:13px}
 #arrows{pointer-events:auto;display:flex;gap:10px;touch-action:none}
 .arrow{width:84px;height:84px;border-radius:18px;border:2px solid var(--line);background:rgba(29,32,39,.82);display:grid;place-items:center;touch-action:none;pointer-events:none}
 .arrow svg{width:34px;height:34px;fill:var(--text)}
@@ -79,7 +81,7 @@ button:focus-visible{outline:2px solid var(--hazard);outline-offset:2px}
 /* Landscape phones are only about 375px tall: smaller controls leave more of the road visible */
 @media (max-height:440px){
   .cbtn{width:58px;height:58px}.ctl-r{grid-template-columns:repeat(2,58px);gap:8px}.cbtn .lbl{font-size:10px}.cbtn .val{font-size:10px;max-width:52px}
-  .brake{width:54px;height:54px}.arrow{width:70px;height:70px}.ctl-l{gap:8px}#arrows{gap:8px}#wheel{width:100px;height:100px}
+  .ctl-r .brake{height:44px}.arrow{width:70px;height:70px}.ctl-l{gap:8px}#arrows{gap:8px}#wheel{width:100px;height:100px}
   #hud{padding-top:calc(env(safe-area-inset-top,0px) + 4px)}#controls{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
   #announce{top:calc(env(safe-area-inset-top,0px) + 56px);font-size:17px}
 }
@@ -167,13 +169,13 @@ td.r{text-align:right}
 
   <div id="controls" hidden>
     <div class="ctl-l">
-      <button class="cbtn brake" id="bBrake"><span class="lbl">BRAKE</span></button>
       <div id="arrows" aria-label="Steering"><div class="arrow" id="aLeft"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg></div><div class="arrow" id="aRight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg></div></div>
       <div id="wheel" aria-label="Steering wheel: drag left or right">
         <svg id="wheelSvg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="rgba(18,20,24,.55)" stroke="#a59f92" stroke-width="9"/><path d="M8 50h30M62 50h30M50 62v32" stroke="#a59f92" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="50" r="12" fill="#262a33" stroke="#a59f92" stroke-width="4"/><rect x="45" y="3" width="10" height="13" rx="3" fill="#ffc21a"/></svg>
       </div>
     </div>
     <div class="ctl-r">
+      <button class="cbtn brake" id="bBrake"><span class="lbl">BRAKE</span></button>
       <button class="cbtn" id="bItem"><span class="lbl">ITEM</span><span class="val" id="vItem">empty</span></button>
       <button class="cbtn power" id="bPower"><span class="lbl">POWER</span><span class="val" id="vPower"></span></button>
       <button class="cbtn" id="bBash"><span class="lbl">BASH</span><span class="val">melee</span></button>
@@ -1157,7 +1159,7 @@ function render(dt=1/60){
 }
 let hudBottom=70;
 function drawMinimap(){
-  const T=G.T,b=T.box;const S=Math.min(96,W*0.24);const sc=S/Math.max(b.maxx-b.minx,b.maxy-b.miny);
+  const T=G.T,b=T.box;const S=Math.min(96,W*0.24,H*0.2);const sc=S/Math.max(b.maxx-b.minx,b.maxy-b.miny);
   const ox=W-S-14,oy=hudBottom+10;
   ctx.save();ctx.translate(ox,oy);
   ctx.fillStyle='rgba(18,20,24,.6)';rr(-6,-6,S+12,(b.maxy-b.miny)*sc+12,8);ctx.fill();
