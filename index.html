@@ -248,7 +248,7 @@ td.r{text-align:right}
           <b>FIRE</b><span>Machine gun. Ammo is limited each race.</span>
           <b>BASH</b><span>Club whoever is right next to you.</span>
           <b>ITEM</b><span>Smash the yellow crates for missiles, mines, oil, turbo, shields and wrenches.</span>
-          <b>POWER</b><span>Every racer gets a random super power each race, including the pink Reverse, which flips the race direction and flips the running order exactly: whoever is last takes the lead and the leader drops to last, and everyone (you too) spins round for the same time. Save it for when you're behind! Fire it when the ring is full. It charges over time on its own, but you can charge it much faster by drifting: hold ◀ or ▶ at speed for about half a second and a DRIFT meter appears above your car. The longer you hold, the faster it charges (and the more speed it costs).</span>
+          <b>POWER</b><span>Every racer gets a random super power each race, and only you can roll the pink Reverse (rivals never get it). It flips the race direction and flips the running order exactly: whoever is last takes the lead and the leader drops to last, and everyone (you too) spins round for the same time. It's a comeback power, so save it for when you're behind! Fire it when the ring is full. It charges over time on its own, but you can charge it much faster by drifting: hold ◀ or ▶ at speed for about half a second and a DRIFT meter appears above your car. The longer you hold, the faster it charges (and the more speed it costs).</span>
           <b>GARAGE &amp; GRID</b><span>You start with some cash. Spend it on repairs and upgrades in the garage before each race (or tap Quick upgrade &amp; Race and it spends your cash sensibly and starts the race for you), then check the grid screen to see what every rival bought and who's dangerous this time. Where you line up follows how you finished the last race: win and you start on pole, finish last and you start at the back.</span>
           <b>BOSS</b><span>The last race is against The Warden, who plays by a random rule of his own: your super power gets jammed, your engine is detuned, he has extra HP, and so on. Your run's rule is shown in the garage from the very first race, so you can build around it.</span>
           <b>DIFFICULTY</b><span>Easy is wide and forgiving. Hard has tight, twisty tracks and a much higher crash rate — try Medium first.</span>
@@ -342,7 +342,7 @@ const POWERS={
   ghost:{name:'Ghost',color:'#e6e6ff',tip:'Untouchable and a bit faster'},
   emp:{name:'EMP',color:'#ffe066',tip:'Jams nearby cars\' weapons and engines'},
   nitro:{name:'Overdrive',color:'#ff8a3d',tip:'Huge burst of speed'},
-  rev:{name:'Reverse',color:'#ff5ad1',tip:'Flips the race direction and the running order: the leader ends up last, last place leads. Everyone spins round'}
+  rev:{name:'Reverse',color:'#ff5ad1',tip:'Yours alone. Flips the race direction and the running order: the leader ends up last, last place leads. Everyone spins round'}
 };
 const POWER_KEYS=Object.keys(POWERS);
 const ITEMS={missile:'Missile',mine:'Mine',oil:'Oil',turbo:'Turbo',shield:'Shield',wrench:'Wrench'};
@@ -641,7 +641,9 @@ function buildWorld(plan,attract,practice){
     if(k===playerSlot){const st=playerStats();c=makeCar(Object.assign(pos,{isPlayer:true,name:'You',color:'#ffc21a',stats:st,maxHp:maxHp(),hp:Math.min(RUN.hp,maxHp()),ammo:st.ammo}));G.player=c;if(practice)while(c.pType==='rev')c.pType=pick(POWER_KEYS);
       if(has('hotstart'))c.turboT=0;}
     else{const [nm,col2]=roster[ri2++%roster.length];const boss=nm===BOSS[0];const up=(!attract&&RUN&&RUN.rv&&RUN.rv[nm])?RUN.rv[nm].up:null;const st=aiStats(G.race,boss,up);if(boss&&G.rule==='supercharged'){st.maxV*=1.1;st.accel*=1.1;}const hp=(boss?260*(G.rule==='ironwarden'?1.6:1):70+8*G.race)+20*(up?up.armor:0);
-      c=makeCar(Object.assign(pos,{name:nm,color:col2,stats:st,maxHp:hp,hp,ammo:st.ammo,ai:aiBrain(),boss}));}
+      c=makeCar(Object.assign(pos,{name:nm,color:col2,stats:st,maxHp:hp,hp,ammo:st.ammo,ai:aiBrain(),boss}));
+      // Reverse is the player's alone. Rivals holding it kept flipping the leader to last late in the race (it decided about a third of races).
+      while(c.pType==='rev')c.pType=pick(POWER_KEYS);}
     G.cars.push(c);
   }
   G.cam.x=(G.player||G.cars[0]).x;G.cam.y=(G.player||G.cars[0]).y;
@@ -821,9 +823,7 @@ function aiControl(c,dt){
   }}
   if(c.power>=1){ai.powerT-=dt;if(ai.powerT<=0){ai.powerT=rnd(0.5,1.5);
     const k=c.pType;let use=false;const close=R=>G.cars.some(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<R);
-    if(k==='rev'){if(G.revCd<=0){const live=G.cars.filter(o=>!o.dead&&!o.finished); // reversing mirrors the order exactly, so it only helps if more cars are ahead than behind
-      const ahead=live.filter(o=>o.prog>c.prog).length,behind=live.filter(o=>o!==c&&o.prog<c.prog).length;use=behind<ahead;}}
-    else if(k==='shock')use=close(160);else if(k==='emp')use=close(240);else if(k==='nitro'||k==='blink')use=curv<0.45&&Math.random()<0.6;else use=Math.random()<0.5;
+    if(k==='shock')use=close(160);else if(k==='emp')use=close(240);else if(k==='nitro'||k==='blink')use=curv<0.45&&Math.random()<0.6;else use=Math.random()<0.5;
     if(use)usePower(c);}}
   if(c.bashCd<=0&&Math.random()<dt*3){for(const o of G.cars){if(o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<42){bash(c);break;}}}
 }
