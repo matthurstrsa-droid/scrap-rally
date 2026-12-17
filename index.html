@@ -154,7 +154,7 @@ td.r{text-align:right}
     <div class="hud-l">
       <div class="pos"><span id="hPos">1</span><small>/<span id="hTot">5</span></small></div>
       <div class="hud-col">
-        <div class="lap" id="hLapRow">LAP <b id="hLap">1/3</b> <span id="hRev" style="color:#ff5ad1;font-weight:700" hidden>⟲ REVERSED</span></div>
+        <div class="lap" id="hLapRow">LAP <b id="hLap">1/3</b></div>
         <div class="lap" id="hRule" style="color:#ff7a59;font-weight:700" hidden></div>
         <div class="lap" id="hTimes" hidden></div>
         <div class="hp"><i id="hHp"></i></div>
@@ -248,7 +248,7 @@ td.r{text-align:right}
           <b>FIRE</b><span>Machine gun. Ammo is limited each race.</span>
           <b>BASH</b><span>Club whoever is right next to you.</span>
           <b>ITEM</b><span>Smash the yellow crates for missiles, mines, oil, turbo, shields and wrenches.</span>
-          <b>POWER</b><span>Every racer gets a random super power each race, and only you can roll the pink Reverse (rivals never get it). It flips the race direction and flips the running order exactly: whoever is last takes the lead and the leader drops to last, and everyone (you too) spins round for the same time. It's a comeback power, so save it for when you're behind! Fire it when the ring is full. It charges over time on its own, but you can charge it much faster by drifting: hold ◀ or ▶ at speed for about half a second and a DRIFT meter appears above your car. The longer you hold, the faster it charges (and the more speed it costs).</span>
+          <b>POWER</b><span>Every racer gets a random super power each race, and only you can roll the pink Slingshot (rivals never get it). It locks onto the closest car ahead of you, tows you up to it at speed and then launches you past. It's a comeback power, so save it for when you're behind: with nobody ahead it does nothing and keeps its charge. Fire it when the ring is full. It charges over time on its own, but you can charge it much faster by drifting: hold ◀ or ▶ at speed for about half a second and a DRIFT meter appears above your car. The longer you hold, the faster it charges (and the more speed it costs).</span>
           <b>GARAGE &amp; GRID</b><span>You start with some cash. Spend it on repairs and upgrades in the garage before each race (or tap Quick upgrade &amp; Race and it spends your cash sensibly and starts the race for you), then check the grid screen to see what every rival bought and who's dangerous this time. Where you line up follows how you finished the last race: win and you start on pole, finish last and you start at the back.</span>
           <b>BOSS</b><span>The last race is against The Warden, who plays by a random rule of his own: your super power gets jammed, your engine is detuned, he has extra HP, and so on. Your run's rule is shown in the garage from the very first race, so you can build around it.</span>
           <b>DIFFICULTY</b><span>Easy is wide and forgiving. Hard has tight, twisty tracks and a much higher crash rate — try Medium first.</span>
@@ -342,7 +342,7 @@ const POWERS={
   ghost:{name:'Ghost',color:'#e6e6ff',tip:'Untouchable and a bit faster'},
   emp:{name:'EMP',color:'#ffe066',tip:'Jams nearby cars\' weapons and engines'},
   nitro:{name:'Overdrive',color:'#ff8a3d',tip:'Huge burst of speed'},
-  rev:{name:'Reverse',color:'#ff5ad1',tip:'Yours alone. Flips the race direction and the running order: the leader ends up last, last place leads. Everyone spins round'}
+  sling:{name:'Slingshot',color:'#ff5ad1',tip:'Yours alone. Tows you forward to the nearest car ahead, then launches you past it'}
 };
 const POWER_KEYS=Object.keys(POWERS);
 const ITEMS={missile:'Missile',mine:'Mine',oil:'Oil',turbo:'Turbo',shield:'Shield',wrench:'Wrench'};
@@ -623,7 +623,7 @@ function buildWorld(plan,attract,practice){
   const diff=plan.diff||'medium';const origRnd=Math.random;if(practice)Math.random=mulberry(DIFFS[diff].seed);
   const T=genTrack(diff);
   G={T,theme:plan.theme,name:plan.name,attract,cars:[],bullets:[],missiles:[],mines:[],oils:[],boxes:[],props:[],decor:[],peds:[],parts:[],skids:[],splats:[],floats:[],
-     practice:!!practice,lapStart:-1,lastLap:0,diff,bestLap:store.get('sr_bestlap_'+diff,0),time:0,count:attract?0:(practice?1.6:3.6),go:!!attract,dir:1,revCd:0,shake:0,endT:-1,cam:{x:0,y:0,z:1},pedT:0,lastBeep:4,player:null,race:attract?1:RUN.race,tiltCheck:attract?-1:1.6};
+     practice:!!practice,lapStart:-1,lastLap:0,diff,bestLap:store.get('sr_bestlap_'+diff,0),time:0,count:attract?0:(practice?1.6:3.6),go:!!attract,dir:1,shake:0,endT:-1,cam:{x:0,y:0,z:1},pedT:0,lastBeep:4,player:null,race:attract?1:RUN.race,tiltCheck:attract?-1:1.6};
   // The Warden's rule only exists in a real run's final race (not on the title screen background, not in practice).
   G.rule=(!attract&&!practice&&RUN&&RUN.race===RUN.races&&wardenRule(RUN.wardenRule))?RUN.wardenRule:null;
   const th=G.theme,hw=T.hw;
@@ -638,12 +638,12 @@ function buildWorld(plan,attract,practice){
     const row=Math.floor(k/2),col=k%2;const i=(T.N-3-row*4+T.N)%T.N;const p=T.pts[i];const side=k===4?0:(col?1:-1)*Math.min(45,hw*0.45);
     const pos={x:p.x+p.nx*side,y:p.y+p.ny*side,a:Math.atan2(p.ty,p.tx),idx:i};
     let c;
-    if(k===playerSlot){const st=playerStats();c=makeCar(Object.assign(pos,{isPlayer:true,name:'You',color:'#ffc21a',stats:st,maxHp:maxHp(),hp:Math.min(RUN.hp,maxHp()),ammo:st.ammo}));G.player=c;if(practice)while(c.pType==='rev')c.pType=pick(POWER_KEYS);
+    if(k===playerSlot){const st=playerStats();c=makeCar(Object.assign(pos,{isPlayer:true,name:'You',color:'#ffc21a',stats:st,maxHp:maxHp(),hp:Math.min(RUN.hp,maxHp()),ammo:st.ammo}));G.player=c;if(practice)while(c.pType==='sling')c.pType=pick(POWER_KEYS);
       if(has('hotstart'))c.turboT=0;}
     else{const [nm,col2]=roster[ri2++%roster.length];const boss=nm===BOSS[0];const up=(!attract&&RUN&&RUN.rv&&RUN.rv[nm])?RUN.rv[nm].up:null;const st=aiStats(G.race,boss,up);if(boss&&G.rule==='supercharged'){st.maxV*=1.1;st.accel*=1.1;}const hp=(boss?260*(G.rule==='ironwarden'?1.6:1):70+8*G.race)+20*(up?up.armor:0);
       c=makeCar(Object.assign(pos,{name:nm,color:col2,stats:st,maxHp:hp,hp,ammo:st.ammo,ai:aiBrain(),boss}));
-      // Reverse is the player's alone. Rivals holding it kept flipping the leader to last late in the race (it decided about a third of races).
-      while(c.pType==='rev')c.pType=pick(POWER_KEYS);}
+      // Slingshot is the player's alone (a comeback tool; the AI has no logic for it)
+      while(c.pType==='sling')c.pType=pick(POWER_KEYS);}
     G.cars.push(c);
   }
   G.cam.x=(G.player||G.cars[0]).x;G.cam.y=(G.player||G.cars[0]).y;
@@ -749,7 +749,9 @@ function useItem(c){
 }
 function usePower(c){
   if(c.power<1||c.dead||c.empT>0||(c.isPlayer&&G.rule==='lockdown'))return;
-  if(c.pType==='rev'&&G.revCd>0){if(c.isPlayer)announce('The track can\'t flip again for '+Math.ceil(G.revCd)+'s','#ff5ad1',1);return;}
+  // Slingshot needs someone ahead to be pulled to. With nobody ahead it does nothing and the charge is kept.
+  let tg=null;
+  if(c.pType==='sling'){tg=slingTarget(c);if(!tg){if(c.isPlayer)announce('NOBODY AHEAD TO SLINGSHOT TO','#ff5ad1',1.2);return;}}
   c.power=0;const m=c.stats.powerMul;const P=POWERS[c.pType];
   const near=(R)=>G.cars.filter(o=>o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<R);
   if(c.pType==='shock'){for(const o of near(250*m)){const d=Math.hypot(o.x-c.x,o.y-c.y)||1;o.vx+=(o.x-c.x)/d*520;o.vy+=(o.y-c.y)/d*520;o.spinT=Math.max(o.spinT,0.45);o.spinDir=Math.random()<0.5?-1:1;damage(o,18*m,c);}
@@ -762,8 +764,8 @@ function usePower(c){
   else if(c.pType==='ghost'){c.ghostT=4*m;}
   else if(c.pType==='emp'){for(const o of near(320*m)){o.empT=3*m;}G.parts.push({x:c.x,y:c.y,vx:0,vy:0,life:0.5,max:0.5,size:320*m,col:P.color,ring:true});}
   else if(c.pType==='nitro'){c.nitroT=3*m;}
-  else if(c.pType==='rev'){reverseRace(c);}
-  if(c.isPlayer){SFX.power();announce(P.name.toUpperCase()+'!',P.color,1.2);}
+  else if(c.pType==='sling'){startSling(c,tg);}
+  if(c.isPlayer){SFX.power();announce(c.pType==='sling'?'SLINGSHOT! LOCKED ON '+tg.name.toUpperCase():P.name.toUpperCase()+'!',P.color,1.5);}
   else if(G.player&&!G.attract){const d=Math.hypot(c.x-G.player.x,c.y-G.player.y);if(d<600||c.pType==='warp'){announce(c.name+': '+P.name,P.color,1.2);if(c.pType==='warp'||d<400)SFX.power();}}
 }
 function bash(c){
@@ -828,29 +830,17 @@ function aiControl(c,dt){
   if(c.bashCd<=0&&Math.random()<dt*3){for(const o of G.cars){if(o!==c&&!o.dead&&Math.hypot(o.x-c.x,o.y-c.y)<42){bash(c);break;}}}
 }
 
-// ---------- reverse ----------
-function lapPartial(c){const N=G.T.N;return G.dir>0?c.idx:N-c.idx;}
+// ---------- slingshot ----------
+// The pink power. It locks onto the closest car ahead of you (by race progress) and tows you toward it: a strong boost, with the car
+// steering itself along the road and aiming just BESIDE the target (not through it). On arrival, or after a few seconds, it ends with
+// a short launch boost so you shoot past. With nobody ahead it doesn't fire at all (see usePower), so the charge isn't wasted.
+// (This replaced "Reverse", which mirrored the whole running order. Rivals using it kept flipping the leader to last.)
 const ORD=['','1ST','2ND','3RD','4TH','5TH'];
-function reverseRace(by){
-  // The running order is mirrored EXACTLY: the leader ends up last and last place leads, with the gaps kept. A car's progress is
-  // lap·N + place in the lap, so mirroring means swapping the laps (lap → lowest+highest − lap, among cars still racing) as well as
-  // mirroring the place inside the lap. (It used to keep the laps, so a car a lap ahead, or just past the start line, stayed in front.)
-  // Every car spins round for the same time, the one that used the power included, so nobody gets a free head start.
-  const N=G.T.N,racing=G.cars.filter(o=>!o.dead&&!o.finished);
-  const swap=racing.length?Math.min(...racing.map(o=>o.lap))+Math.max(...racing.map(o=>o.lap)):0;
-  G.dir*=-1;G.revCd=10;
-  for(const c of G.cars){
-    if(!c.dead&&!c.finished)c.lap=swap-c.lap;
-    c.prog=c.lap*N+lapPartial(c);
-    if(c.dead)continue;
-    const p=G.T.pts[c.idx];const want=Math.atan2(p.ty*G.dir,p.tx*G.dir);
-    c.flipT=c.flipDur=0.55;c.flipFrom=c.a;c.flipDelta=angDiff(c.a,want);if(Math.abs(c.flipDelta)>3)c.flipDelta=Math.PI*(Math.random()<0.5?-1:1);
-  }
-  G.parts.push({x:by.x,y:by.y,vx:0,vy:0,life:0.9,max:0.9,size:900,col:'#ff5ad1',ring:true});G.shake=Math.max(G.shake,6);
-  AU.tone(700,0.6,'sawtooth',0.06,-500);
-  const me=G.player&&!G.attract&&!G.player.dead?ORD[rank().indexOf(G.player)+1]:null;
-  if(by.isPlayer)announce('REVERSE! THE ORDER FLIPS'+(me?' · YOU\'RE NOW '+me:''),'#ff5ad1',2.4);
-  else if(!G.attract)announce(by.name.toUpperCase()+' REVERSED THE RACE!'+(me?' YOU\'RE NOW '+me:''),'#ff5ad1',2.4);
+function slingTarget(c){let best=null,bd=Infinity;for(const o of G.cars){if(o===c||o.dead||o.finished)continue;const d=o.prog-c.prog;if(d>0&&d<bd){bd=d;best=o;}}return best;}
+function startSling(c,tg){
+  c.slingTgt=tg;c.slingT=3.2*c.stats.powerMul;c.slingK=1.5;
+  G.parts.push({x:c.x,y:c.y,vx:0,vy:0,life:0.5,max:0.5,size:140,col:'#ff5ad1',ring:true});G.shake=Math.max(G.shake,c.isPlayer?4:2);
+  AU.tone(300,0.5,'sawtooth',0.05,900);
 }
 
 // ---------- physics ----------
@@ -861,11 +851,27 @@ function physics(c,dt){
     return;}
   if(c.flipT>0){c.flipT-=dt;const k=1-Math.max(0,c.flipT)/c.flipDur;c.a=c.flipFrom+c.flipDelta*(1-(1-k)*(1-k));
     const f=Math.exp(-7*dt);c.vx*=f;c.vy*=f;c.x+=c.vx*dt;c.y+=c.vy*dt;c.fwd=0;c.side=0;return;}
+  if(c.slingT>0){ // being towed toward the car ahead
+    const t=c.slingTgt,T=G.T,N=T.N;c.slingT-=dt;
+    const live=t&&!t.dead&&!t.finished,dist=live?Math.hypot(t.x-c.x,t.y-c.y):0;
+    if(!live||dist<130||c.slingT<=0){c.slingT=0;c.slingTgt=null;c.turboT=Math.max(c.turboT,1.3);c.ghostT=Math.max(c.ghostT,0.7);} // arrived (or lost it): launch past
+    else{
+      c.ghostT=Math.max(c.ghostT,0.25); // phases through traffic while being towed, so it can't be rammed to a stop (or wreck you) on the way
+      // pull speed scales with the gap so it reaches the car in about 2 s whatever the distance, but eases off for the bends ahead
+      const q0=T.pts[c.idx],q1=T.pts[(c.idx+G.dir*16+N*4)%N],bend=Math.abs(angDiff(Math.atan2(q0.ty,q0.tx),Math.atan2(q1.ty,q1.tx)));
+      c.slingK=clamp((Math.hypot(t.vx,t.vy)+dist/1.9)/s.maxV,1.3,Math.max(1.3,2.2-bend*1.8));
+      const pr=t.prog-c.prog,ahead=6+Math.floor(Math.max(0,c.fwd)/40),step=Math.max(2,Math.min(ahead,pr));
+      const q=T.pts[(c.idx+G.dir*step+N*4)%N];let lat=0;
+      if(pr<=ahead+4){const tp=T.pts[t.idx],tl=(t.x-tp.x)*tp.nx+(t.y-tp.y)*tp.ny;lat=clamp(tl>=0?tl-75:tl+75,-(T.hw-45),T.hw-45);} // close in: pass on the open side
+      c.a+=clamp(angDiff(c.a,Math.atan2(q.y+q.ny*lat-c.y,q.x+q.nx*lat-c.x)),-4.5*dt,4.5*dt);
+      if(Math.random()<0.7)G.parts.push({x:c.x-Math.cos(c.a)*14,y:c.y-Math.sin(c.a)*14,vx:rnd(-30,30),vy:rnd(-30,30),life:0.3,max:0.3,size:rnd(3,6),col:'#ff5ad1',drag:3,sq:true});
+    }
+  }
   const fx=Math.cos(c.a),fy=Math.sin(c.a);
   let fwd=c.vx*fx+c.vy*fy,side=-c.vx*fy+c.vy*fx;
-  const boost=(c.turboT>0?1.45:1)*(c.nitroT>0?1.6:1);
+  const boost=(c.turboT>0?1.45:1)*(c.nitroT>0?1.6:1)*(c.slingT>0?(c.slingK||1.5):1);
   const maxV=s.maxV*(c.off?0.55:1)*boost*(c.empT>0?0.55:1)*(c.ghostT>0?1.12:1)*(1-0.1*(c.driftK||0)); // a full drift costs 10% top speed
-  const acc=s.accel*(boost>1?1.8:1)*(c.empT>0?0.6:1);
+  const acc=s.accel*(boost>1?1.8:1)*(c.slingT>0?1.8:1)*(c.empT>0?0.6:1);
   if(c.spinT>0){c.a+=8*dt*c.spinDir;side*=Math.exp(-1.5*dt);fwd*=Math.exp(-1.4*dt);}
   else{
     if(c.brake>0){if(fwd>20)fwd-=900*dt*c.brake;else fwd=Math.max(-150,fwd-320*dt*c.brake);}
@@ -875,7 +881,8 @@ function physics(c,dt){
     // about a fifth of the wheel instead of a few pixels), and turn authority falls to about half at top speed, as in a real car. AI cars and
     // the finished-race autopilot keep their original handling, which their driving is tuned for.
     let st=c.steer;
-    if(c.isPlayer&&!c.auto){
+    if(c.slingT>0)st=0; // the tow does the steering
+    else if(c.isPlayer&&!c.auto){
       const sp=Math.abs(fwd),eff=Math.pow(Math.abs(c.steer),1.6);
       st=Math.sign(c.steer)*eff*(1-0.38*clamp((sp-150)/300,0,1));
       // Near full lock the car bleeds speed (about 270 sustained at full lock), so a hairpin is takeable without braking; ordinary corners are untouched.
@@ -967,7 +974,6 @@ function update(dt){
   if(!G.go){const prev=Math.ceil(G.count);G.count-=dt;const now=Math.ceil(G.count);if(now!==prev&&now>0&&now<=3)SFX.beep(false);
     if(G.count<=0){G.go=true;SFX.beep(true);announce('GO!','#ffc21a',0.8);if(G.player&&has('hotstart'))G.player.turboT=2.5;}}
   if(G.tiltCheck>0&&SET.steer==='tilt'){G.tiltCheck-=dt;if(G.tiltCheck<=0&&!(TILT.avail&&performance.now()-TILT.last<3000)){SET.steer='wheel';syncSettings();steerMsg(TILT_BLOCKED,'warn');announce('Tilt isn\'t available here, so wheel steering is on','#efe9dc',3);}}
-  G.revCd-=dt;
   const P=G.player;
   if(P&&!P.dead&&!P.auto&&!G.attract&&G.go){const p=G.T.pts[P.idx];const dot=(Math.cos(P.a)*p.tx+Math.sin(P.a)*p.ty)*G.dir;
     if(dot<-0.3&&P.fwd>40&&!(P.flipT>0))P.wrongT=(P.wrongT||0)+dt;else P.wrongT=0;
@@ -980,7 +986,7 @@ function update(dt){
   for(const c of G.cars){
     const cdt=c.slowT>0?dt*0.42:dt;
     c.fireCd-=cdt;c.bashCd-=cdt;c.slowT-=dt;c.shieldT-=cdt;c.spinT-=cdt;c.empT-=cdt;c.turboT-=cdt;c.ghostT-=cdt;c.nitroT-=cdt;c.flash-=dt;c.oilImm-=cdt;
-    if(!c.dead&&G.go&&!c.finished)c.power=Math.min(1,c.power+cdt/(G.practice?5:18)*c.stats.powerRate*(c.pType==='rev'?0.5:1));
+    if(!c.dead&&G.go&&!c.finished)c.power=Math.min(1,c.power+cdt/(G.practice?5:18)*c.stats.powerRate);
     if(c.ai&&!c.dead)aiControl(c,cdt);
     physics(c,cdt);
     if(!c.dead)trackUpdate(c);
@@ -1132,6 +1138,12 @@ function render(dt=1/60){
   for(const c of G.cars)if(c.dead&&inV(c.x,c.y))drawCar(c);
   if(G.player&&!G.player.dead){ctx.fillStyle='rgba(255,194,26,.18)';ctx.beginPath();ctx.arc(G.player.x,G.player.y,26,0,TAU);ctx.fill();}
   for(const c of G.cars)if(!c.dead&&inV(c.x,c.y))drawCar(c);
+  for(const c of G.cars){ // slingshot rope to the car being chased, with a ring on it
+    const t=c.slingT>0&&c.slingTgt;if(!t||t.dead)continue;
+    ctx.save();ctx.lineCap='round';ctx.strokeStyle='rgba(255,90,209,.9)';ctx.lineWidth=3;ctx.setLineDash([12,9]);ctx.lineDashOffset=-G.time*170;
+    ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.strokeStyle='rgba(255,90,209,.75)';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(t.x,t.y,26+Math.sin(G.time*12)*3,0,TAU);ctx.stroke();ctx.restore();
+  }
   ctx.fillStyle='#ffe9a0';for(const b of G.bullets){ctx.save();ctx.translate(b.x,b.y);ctx.rotate(Math.atan2(b.vy,b.vx));ctx.fillRect(-5,-1.2,10,2.4);ctx.restore();}
   for(const m of G.missiles){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.fillStyle='#e8e8e8';ctx.fillRect(-7,-2.5,14,5);ctx.fillStyle='#ff3b30';ctx.fillRect(5,-2.5,3,5);ctx.fillStyle='#ffd34a';ctx.fillRect(-11,-1.5,4,3);ctx.restore();}
   for(const p of G.parts){if(!inV(p.x,p.y,p.ring?p.size:0))continue;const a=p.life/p.max;
@@ -1177,7 +1189,7 @@ function updateHud(dt){
   if(G.practice){const cur=G.lapStart>=0?G.time-G.lapStart:0;$('hTimes').innerHTML=`LAP <b>${fmtT(cur)}</b> · LAST <b>${G.lastLap?fmtT(G.lastLap):'–'}</b><br>BEST <b>${G.bestLap?fmtT(G.bestLap):'–'}</b>`;}
   $('hPos').textContent=order.indexOf(P)+1;$('hTot').textContent=order.length;
   $('hRule').hidden=!G.rule;if(G.rule)$('hRule').textContent='⚠ '+wardenRule(G.rule).name.toUpperCase();
-  $('hRev').hidden=G.dir>0;$('hLap').textContent=Math.min(LAPS,Math.max(1,P.lap+1))+'/'+LAPS;
+  $('hLap').textContent=Math.min(LAPS,Math.max(1,P.lap+1))+'/'+LAPS;
   const hp=Math.max(0,P.hp/P.maxHp);const bar=$('hHp');bar.style.width=(hp*100)+'%';bar.style.background=hp>0.5?'#5fd38a':hp>0.25?'#ffc21a':'#ff5a4a';
   $('hCash').textContent=G.practice?'PRACTICE':fmt(RUN.cash);
   $('vAmmo').textContent=G.practice?'∞':P.ammo;
